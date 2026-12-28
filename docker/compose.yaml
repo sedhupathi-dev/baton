@@ -1,0 +1,26 @@
+services:
+  baton:
+    image: ${BATON_IMAGE:-baton:local}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      # Loopback only: behind a published port every caller has a private container
+      # network address, so baton's LAN check cannot filter remote hosts. Reach it
+      # from another computer over an SSH tunnel rather than binding 0.0.0.0.
+      - "127.0.0.1:${BATON_PORT:-4700}:4700"
+    volumes:
+      - baton-data:/data
+      - ${BATON_AUTOMATIONS_DIR:-./automations}:/automations:ro
+    shm_size: "1gb"
+    stop_grace_period: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "baton-healthcheck"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  baton-data:

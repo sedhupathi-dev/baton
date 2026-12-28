@@ -1,0 +1,27 @@
+{
+  "name": "@thirailabs/baton",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Self-hosted handover server for Playwright automations: scripts run as steps; on anything unexpected, control passes to a human or an agent and back.",
+  "type": "module",
+  "license": "BUSL-1.1",
+  "homepage": "https://github.com/sedhupathi-dev/baton",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sedhupathi-dev/baton.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "baton": "./src/bin.ts"
+  },
+  "dependencies": {
+    "@baton/sdk": "workspace:*",
+    "@baton/cli": "workspace:*",
+    "@baton/server": "workspace:*"
+  }
+}

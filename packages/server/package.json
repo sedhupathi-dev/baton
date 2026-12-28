@@ -1,0 +1,27 @@
+{
+  "name": "@baton/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "BUSL-1.1",
+  "exports": {
+    ".": "./src/index.ts",
+    "./commands": "./src/commands/index.ts",
+    "./testing": "./src/testing/api-harness.ts"
+  },
+  "dependencies": {
+    "@baton/mcp": "workspace:*",
+    "@baton/sdk": "workspace:*",
+    "@baton/shared": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "@hono/node-ws": "^1.3.2",
+    "hono": "^4.13.19",
+    "kysely": "^0.29.9",
+    "playwright-core": "^1.65.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "devtools-protocol": "^0.0.1751165"
+  }
+}

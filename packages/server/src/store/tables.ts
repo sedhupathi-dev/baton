@@ -1,0 +1,186 @@
+import type { Generated } from "kysely";
+
+/**
+ * Every table and column, once. The TypeScript types Kysely uses are derived from this, and a test checks the
+ * migrated database against it, so the types, the migrations and the real schema can't drift apart.
+ *
+ * `text`/`integer` are NOT NULL, a trailing `?` allows NULL, `integer@` is an auto-increment primary key.
+ */
+export const TABLES = {
+  global_settings: { id: "integer", settings: "text" },
+  users: { id: "text", name: "text", password_hash: "text", role: "text", created_at: "text", disabled_at: "text?" },
+  groups: { id: "text", name: "text", created_at: "text", settings: "text" },
+  profiles: { id: "text", name: "text", group_id: "text", created_at: "text", settings: "text" },
+  browsers: {
+    profile_id: "text",
+    state: "text",
+    pid: "integer?",
+    port: "integer?",
+    display: "integer?",
+    opened_at: "text",
+    over_limit: "integer",
+    holders: "text",
+    idle_since: "text?",
+    lease_until: "text",
+    missed_pings: "integer",
+  },
+  tokens: {
+    id: "text",
+    name: "text",
+    hash: "text",
+    scope: "text",
+    created_at: "text",
+    last_used_at: "text?",
+    user_id: "text?",
+    kind: "text",
+    session_since: "text?",
+  },
+  events: { id: "integer@", at: "text", type: "text", subject: "text?", data: "text" },
+  trash: {
+    id: "text",
+    profile_id: "text",
+    profile_name: "text",
+    group_name: "text",
+    settings: "text",
+    path: "text",
+    deleted_at: "text",
+    purge_after: "text",
+  },
+  automations: { name: "text", path: "text", added_at: "text", loaded_at: "text", info: "text?", error: "text?" },
+  runs: {
+    id: "text",
+    automation: "text",
+    automation_path: "text",
+    profile_id: "text",
+    profile: "text",
+    status: "text",
+    input: "text",
+    state: "text?",
+    position: "text?",
+    current_step: "text?",
+    item_index: "integer?",
+    items_total: "integer?",
+    reason: "text?",
+    error: "text?",
+    result: "text?",
+    target_id: "text?",
+    created_at: "text",
+    started_at: "text?",
+    ended_at: "text?",
+    controller: "text?",
+    waiting_since: "text?",
+    control_request: "text?",
+    hooks: "text?",
+    priority: "integer",
+    not_before: "text?",
+    sites: "text",
+    pace: "text",
+    handover_at_end: "integer",
+    at_end: "integer",
+    request_key: "text?",
+  },
+  run_stats: {
+    run_id: "text",
+    steps_finished: "integer",
+    steps_retried: "integer",
+    page_commands: "text",
+    page_text_chars: "integer",
+    last_seen_at: "text",
+  },
+  run_spans: {
+    id: "integer@",
+    run_id: "text",
+    kind: "text",
+    started_at: "text",
+    ended_at: "text?",
+    controller_name: "text?",
+    controller_via: "text?",
+    outcome: "text?",
+  },
+  hooks: { id: "text", spec: "text", created_at: "text" },
+  audit: {
+    id: "integer@",
+    at: "text",
+    user: "text?",
+    via: "text",
+    address: "text?",
+    action: "text",
+    target: "text?",
+    data: "text",
+    prev_hash: "text",
+    hash: "text",
+  },
+  links: {
+    id: "text",
+    run_id: "text",
+    secret_hash: "text",
+    created_at: "text",
+    expires_at: "text",
+    created_by: "text",
+    creator_id: "text?",
+    used_at: "text?",
+    revoked_at: "text?",
+    session_hash: "text?",
+    session_until: "text?",
+    session_user_id: "text?",
+    session_user_stamp: "text?",
+    session_token_id: "text?",
+  },
+  channels: {
+    id: "text",
+    name: "text",
+    kind: "text",
+    config: "text",
+    paused_at: "text?",
+    paused_why: "text?",
+    failures: "integer",
+    last_sent_at: "text?",
+    last_error: "text?",
+    hold_until: "text?",
+    created_at: "text",
+  },
+  messages: {
+    id: "text",
+    channel_id: "text",
+    run_id: "text",
+    event: "text",
+    reason_key: "text",
+    automation: "text",
+    profile: "text",
+    reason: "text?",
+    created_at: "text",
+    state: "text",
+    attempts: "integer",
+    next_at: "text",
+    link_id: "text?",
+  },
+  secrets: {
+    id: "text",
+    name: "text",
+    scope: "text",
+    scope_id: "text",
+    nonce: "text",
+    ciphertext: "text",
+    tag: "text",
+    key_id: "text",
+    sites: "text",
+    created_at: "text",
+    updated_at: "text",
+    last_used_at: "text?",
+  },
+} as const;
+
+type ColumnSpec = "text" | "text?" | "integer" | "integer?" | "integer@";
+type ColumnType<S extends ColumnSpec> = S extends "text"
+  ? string
+  : S extends "text?"
+    ? string | null
+    : S extends "integer"
+      ? number
+      : S extends "integer?"
+        ? number | null
+        : Generated<number>;
+
+type Tables = typeof TABLES;
+/** The database as Kysely sees it. */
+export type DB = { [T in keyof Tables]: { -readonly [C in keyof Tables[T]]: ColumnType<Tables[T][C] & ColumnSpec> } };

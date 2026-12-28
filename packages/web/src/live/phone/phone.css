@@ -1,0 +1,360 @@
+/*
+ * The live view under fingers and on phones. `.touch` is a touch screen or the phone layout, `.phone` the layout for a
+ * narrow or very low window, `.sideways` that window on its side. Without these classes nothing here applies to the
+ * live view, so a desktop looks as before.
+ */
+.live canvas {
+  touch-action: none;
+  transform-origin: 0 0;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.live.touch .screen-wrap,
+.live.zoomed .screen-wrap {
+  overflow: hidden;
+  touch-action: none;
+}
+.tap-ripple {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  animation: tap-ripple 0.22s ease-out;
+}
+@keyframes tap-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tap-ripple {
+    animation: none;
+  }
+}
+.zoom-pills {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+}
+.zoom-pills .btn {
+  min-height: 44px;
+  border-radius: 22px;
+  box-shadow: var(--shadow-md);
+}
+.zoom-pills .drag-mode.scroll {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.zoom-group {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+
+/* the bars under the picture */
+.phone-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.phone-bottom.watching {
+  background: var(--warn-soft);
+  justify-content: space-between;
+}
+.phone-bottom .type-btn {
+  flex: 1;
+  background: var(--sunk);
+}
+.live.touch .btn,
+.live.touch .icon-btn,
+.live.touch .tab,
+.live.phone .tab-close {
+  min-height: 44px;
+  min-width: 44px;
+}
+.live.touch input:not([type="checkbox"]),
+.live.touch textarea,
+.live.touch select {
+  font-size: 16px;
+}
+
+.typing-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.live.keyboard .typing-bar {
+  padding-bottom: 0;
+}
+.typing-keys {
+  grid-area: 1 / 1;
+  display: flex;
+  gap: 4px;
+  padding: 0 4px;
+  background: var(--sunk);
+}
+.typing-bar .typing-done {
+  grid-area: 1 / 2;
+  border-radius: 0;
+  border: 0;
+  background: var(--sunk);
+}
+.typing-field {
+  grid-area: 2 / 1 / auto / -1;
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+}
+.typing-field input,
+.typing-field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+  resize: none;
+}
+.typing-field textarea.masked {
+  -webkit-text-security: disc;
+}
+.typing-keys .btn {
+  flex: 1;
+}
+.typing-keys .btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* sideways there is little height: one row */
+.live.sideways .typing-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px max(4px, env(safe-area-inset-right)) 2px max(4px, env(safe-area-inset-left));
+}
+.live.sideways .typing-keys {
+  padding: 0;
+  background: none;
+}
+.live.sideways .typing-field {
+  flex: 1;
+  padding: 0;
+}
+
+/* ---- the phone layout: the live view is the window ---- */
+.live.phone {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--vvt, 0px);
+  height: var(--vvh, 100dvh);
+  z-index: 30;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+}
+.live.phone .live-status {
+  display: none;
+}
+.phone-top,
+.phone-browser {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+}
+.phone-top {
+  gap: 4px;
+  min-height: 48px;
+  padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.phone-top.sideways {
+  min-height: 44px;
+}
+.phone-top .btn.primary {
+  padding: 0 14px;
+}
+.phone-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.phone-title b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-title .about {
+  min-width: 0;
+  justify-content: flex-start;
+  padding: 0 4px;
+  color: var(--fg);
+}
+.phone-top.sideways .phone-title {
+  flex: 0 1 auto;
+  max-width: 130px;
+}
+.live-dot-mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.live-dot-mark.ok {
+  background: var(--ok);
+}
+.live-dot-mark.warn {
+  background: var(--warn);
+}
+.phone-browser {
+  height: 46px;
+  padding: 0 4px;
+  background: var(--sunk);
+  border-bottom: 1px solid var(--line);
+}
+.live.phone .omnibox {
+  margin: 0 2px;
+  background: var(--surface);
+}
+.live.phone .omnibox input {
+  min-height: 0;
+}
+.live.phone .omnibox > [aria-label="Copy link"],
+.live.phone .omnibox-shown .rest,
+.live.phone .omnibox-badge.insecure > span {
+  display: none;
+}
+.phone-browser:has(.omnibox.editing) > button {
+  display: none;
+}
+.tab-count {
+  min-width: 20px;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.browser-menu {
+  position: relative;
+}
+.phone-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  background: var(--ok-soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.live.phone .screen-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.live.phone .screen-wrap canvas {
+  flex: none;
+  max-width: 100%;
+  max-height: 100%;
+}
+.live.phone .options > .btn {
+  flex: none;
+}
+
+/* dialogs and sheets */
+.phone-sheet .modal-back,
+.live.phone .screen-overlay:has(.options) {
+  place-items: end center;
+  padding: 0;
+}
+.phone-sheet .modal,
+.live.phone .screen-overlay:has(.options) > .card {
+  width: 100% !important;
+  max-height: 65dvh;
+  overflow: auto;
+  border-radius: 12px 12px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.live.phone .screen-overlay:has(.options) {
+  position: fixed;
+  z-index: 46;
+}
+.live.phone .screen-overlay:has(.options) > .card > .btn:last-child {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+}
+.sheet-row {
+  display: flex;
+  gap: 8px;
+}
+.sheet-row > .btn {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+.live.phone .modal-back {
+  padding: 16px 12px;
+}
+.live.phone .phone-sheet .modal-back {
+  padding: 0;
+}
+.live.touch input[type="file"]::file-selector-button {
+  min-height: 44px;
+}
+
+/* what is around the live view on a phone: the link's cards and the run's takeover panel */
+@media (max-width: 768px), ((pointer: coarse) and (max-height: 500px)) {
+  body:has(.live.phone) :is(.live-header, .mobile-bar, .link-wrap > .brand) {
+    display: none;
+  }
+  body:has(.live.phone) .menu-item {
+    min-height: 44px;
+  }
+  .link-card .btn,
+  .link-run .btn,
+  .takeover .btn,
+  .link-card input,
+  .link-run select,
+  .takeover select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .link-card input,
+  .link-run select,
+  .takeover select,
+  .takeover input {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": ".", "outDir": "../../node_modules/.cache/example-upload-listing-types", "lib": ["es2024", "dom"] },
+  "include": ["*.ts"],
+  "references": [{ "path": "../../packages/baton" }]
+}

@@ -1,0 +1,26 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../node_modules/.cache/tests-types",
+    "lib": ["es2024", "dom"]
+  },
+  "include": ["**/*.ts"],
+  "references": [
+    {
+      "path": "../packages/server"
+    },
+    {
+      "path": "../packages/shared"
+    },
+    {
+      "path": "../fixtures/site"
+    },
+    {
+      "path": "../packages/cli"
+    },
+    {
+      "path": "../packages/mcp"
+    }
+  ]
+}

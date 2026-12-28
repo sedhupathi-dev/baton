@@ -1,0 +1,15 @@
+.git
+.github
+.baton
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+release
+coverage
+result
+result-*
+*.log
+*.tgz
+docs
+tests

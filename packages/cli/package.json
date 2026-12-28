@@ -1,0 +1,19 @@
+{
+  "name": "@baton/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "BUSL-1.1",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bin": "./src/bin.ts"
+  },
+  "dependencies": {
+    "@baton/mcp": "workspace:*",
+    "@baton/shared": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "baton": "./src/bin.ts"
+  }
+}

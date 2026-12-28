@@ -1,0 +1,14 @@
+{
+  "name": "@baton/example-upload-listing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "BUSL-1.1",
+  "exports": {
+    ".": "./upload-listing.ts"
+  },
+  "dependencies": {
+    "@thirailabs/baton": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

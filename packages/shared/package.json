@@ -1,0 +1,16 @@
+{
+  "name": "@baton/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "BUSL-1.1",
+  "exports": {
+    ".": "./src/index.ts",
+    "./cli-config": "./src/cli-config.ts",
+    "./terminal": "./src/terminal.ts",
+    "./socket": "./src/socket-fetch.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "name": "baton-workspace",
+  "private": true,
+  "type": "module",
+  "license": "BUSL-1.1",
+  "homepage": "https://github.com/sedhupathi-dev/baton",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sedhupathi-dev/baton.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.22.0",
+  "scripts": {
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "typecheck": "tsc -b && pnpm -C packages/web typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "verify": "node scripts/verify.ts",
+    "fixture": "node fixtures/site/src/main.ts",
+    "smoke": "node scripts/smoke.ts",
+    "bench:agent": "node scripts/bench-agent.ts",
+    "dev": "node scripts/dev.ts",
+    "dev:web": "pnpm -C packages/web dev",
+    "build": "pnpm -C packages/web build",
+    "coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.include='packages/*/src/**' --coverage.exclude='**/*.test.*' --coverage.exclude='**/testing/**' --coverage.reporter=text-summary --coverage.reporter=html --coverage.reportsDirectory=node_modules/.cache/coverage",
+    "release:build": "node scripts/release-build.ts",
+    "release:test": "node scripts/release-test.ts",
+    "release": "node scripts/release.ts",
+    "docker:test": "node scripts/docker-test.ts"
+  },
+  "devDependencies": {
+    "@baton/cli": "workspace:*",
+    "@baton/fixture-site": "workspace:*",
+    "@baton/mcp": "workspace:*",
+    "@baton/server": "workspace:*",
+    "@baton/shared": "workspace:*",
+    "@biomejs/biome": "^2.6.8",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@thirailabs/baton": "workspace:*",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "5.1.1",
+    "playwright-core": "^1.65.1",
+    "rolldown": "1.2.19",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1",
+    "zod": "^4.6.7"
+  }
+}

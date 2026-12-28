@@ -1,0 +1,20 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../node_modules/.cache/scripts-types",
+    "lib": ["es2024", "dom"]
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../packages/shared"
+    },
+    {
+      "path": "../packages/server"
+    },
+    {
+      "path": "../fixtures/site"
+    }
+  ]
+}

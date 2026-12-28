@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+
+# Local runtime data (profiles, database, run artifacts)
+.baton/
+
+# The npm package, built by `pnpm release:build`
+release/
+
+# Your automation files for the container (docker/compose.yaml)
+docker/automations/
+
+# nix build output
+result
+result-*
