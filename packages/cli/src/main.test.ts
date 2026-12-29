@@ -35,6 +35,8 @@ const detail = {
     takeoverTimeoutMin: { value: 30, source: "default" },
     defaultPriority: { value: 0, source: "default" },
     redactSelectors: { value: [], source: "default" },
+    agentAccess: { value: "full", source: "default" },
+    about: { value: null, source: "default" },
     proxy: { value: null, source: "default" },
     proxySecret: { value: null, source: "default" },
     proxyBypass: { value: [], source: "default" },
@@ -617,6 +619,7 @@ function defaults() {
     takeoverTimeoutMin: 30,
     defaultPriority: 0,
     redactSelectors: [],
+    agentAccess: "full",
   };
 }
 

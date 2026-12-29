@@ -27,6 +27,32 @@ A profile's own value wins, then its group's, then the global one, then the defa
 | `idleCloseMin` | 15 | Minutes a browser stays open with nobody using it; 0 = close at once. |
 | `windowSize` | `1920,1080` | The browser window, `width,height`. |
 | `redactSelectors` | `[]` | CSS selectors (at most 50) of what [pictures](secrets.md#pictures) cover. Global, group and profile **add up**. On the CLI as JSON: `'redactSelectors=[".account-number"]'`. |
+| `agentAccess` | `full` | What [agent tokens](agents.md#agent-tokens) may do with the profile: `full`, `fix` (only take over runs that wait for help) or `none` (not see it). |
+| `about` | not set | What the profile is for, at most 500 characters. Agents choose a profile by it. Per profile or group only, not global. |
+
+## Which profiles agents may use
+
+Say what each profile is for, and how far agents may go with it:
+
+```sh
+baton profile set acct-a agentAccess=fix 'about=Account A: listings and orders. Not for browsing.'
+baton profile set browsing agentAccess=full 'about=General browsing, not signed in anywhere'
+baton config set agentAccess=none                  # every profile that doesn't say otherwise, new ones too
+```
+
+| `agentAccess` | Agent tokens may |
+|---|---|
+| `full` | Start and stop runs, open the profile's browser, take over any run. |
+| `fix` | See its runs; take over, resume or park an automation's run that waits for help; resume a parked one. Not start or stop runs, not take one from a working script or end its break early, not open the browser, not use one a person opened by hand. |
+| `none` | Nothing: the profile and its runs aren't listed, and calls about them are refused. Giving back a run they hold still works. |
+
+- `about` only guides an agent; `agentAccess` is enforced by the server, for every call with an agent token.
+- With `fix`, an agent that holds a waiting run controls that run's page, signed in as the profile is, and can open
+  other pages in it. It may also choose the step or item to resume at, so a step can be done again. Use `none` where
+  that is too much.
+- It limits agent tokens only: not people, not full tokens, and not a program that runs as Baton's own user on the
+  same machine without a token.
+- A change applies to the next call, also for a run an agent already holds. Runs of a deleted profile are closed to agents.
 
 ## A proxy for a profile
 

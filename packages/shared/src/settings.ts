@@ -17,6 +17,15 @@ const parsedBy = (parse: (text: string) => unknown) =>
 const ProxyUrl = parsedBy(parseProxy);
 
 /**
+ * What agent tokens may do with a profile. `none`: they don't see it or its runs. `fix`: they see its runs, and may
+ * take over one that waits for help. `full`: they may also start and stop runs and open its browser themselves.
+ */
+export const AgentAccess = z.enum(["none", "fix", "full"]);
+export type AgentAccess = z.infer<typeof AgentAccess>;
+
+const About = z.string().trim().min(1).max(500);
+
+/**
  * Settings that a group or a profile can override. Resolution: profile → group → global → default.
  */
 export const ScopedSettings = z.strictObject({
@@ -32,6 +41,10 @@ export const ScopedSettings = z.strictObject({
   defaultPriority: z.int().min(-100).max(100),
   /** CSS selectors of what pictures cover. Lower levels add to the ones above: leaving one out would uncover something. */
   redactSelectors: z.array(z.string().trim().min(1).max(500)).max(50),
+  /** What agent tokens may do with the profile. */
+  agentAccess: AgentAccess,
+  /** What the profile is for, in words: agents choose by it. Null = nothing said. Groups and profiles only. */
+  about: About.nullable(),
   /** The proxy the browser goes through (`http://host:port`, `https://`, `socks5://`); null = none. Groups and profiles only. */
   proxy: ProxyUrl.nullable(),
   /** Name of the secret holding the proxy's `name:password`; null = the proxy asks for none. Belongs to `proxy`. */
@@ -90,7 +103,9 @@ export const GlobalOnlySettings = z.strictObject({
 
 /** The network settings of a group or profile; there's no global proxy. */
 export const PROXY_KEYS = ["proxy", "proxySecret", "proxyBypass"] as const;
-const globalScoped = ScopedSettings.omit({ proxy: true, proxySecret: true, proxyBypass: true });
+/** Scoped settings that have no global value. */
+export const NOT_GLOBAL_KEYS = [...PROXY_KEYS, "about"] as const;
+const globalScoped = ScopedSettings.omit({ proxy: true, proxySecret: true, proxyBypass: true, about: true });
 export const GlobalSettings = z.strictObject({ ...GlobalOnlySettings.shape, ...globalScoped.shape });
 export type GlobalSettings = z.infer<typeof GlobalSettings>;
 export type GlobalKey = keyof GlobalSettings;
@@ -118,6 +133,7 @@ export const DEFAULT_SETTINGS: GlobalSettings = {
   takeoverTimeoutMin: 30,
   defaultPriority: 0,
   redactSelectors: [],
+  agentAccess: "full",
 };
 
 /** What is stored per scope: only the keys that were set there. */
@@ -127,6 +143,7 @@ export const ScopedOverrides = ScopedSettings.partial().extend({
   // Null is only what applies when nothing is set: there's no storing "none" over a group's proxy.
   proxy: ProxyUrl.optional(),
   proxySecret: SecretName.optional(),
+  about: About.optional(),
 });
 export type ScopedOverrides = z.infer<typeof ScopedOverrides>;
 
@@ -173,6 +190,8 @@ export function resolveScoped(global: GlobalOverrides, group: ScopedOverrides, p
     takeoverTimeoutMin: firstSet(d.takeoverTimeoutMin, global.takeoverTimeoutMin, group.takeoverTimeoutMin, profile.takeoverTimeoutMin),
     defaultPriority: firstSet(d.defaultPriority, global.defaultPriority, group.defaultPriority, profile.defaultPriority),
     redactSelectors: allOf(global.redactSelectors, group.redactSelectors, profile.redactSelectors),
+    agentAccess: firstSet(d.agentAccess, global.agentAccess, group.agentAccess, profile.agentAccess),
+    about: firstSet<string | null>(null, undefined, group.about, profile.about),
   };
 }
 
@@ -188,6 +207,8 @@ export const scopedValues = (r: Resolved<ScopedSettings>): ScopedSettings => ({
   takeoverTimeoutMin: r.takeoverTimeoutMin.value,
   defaultPriority: r.defaultPriority.value,
   redactSelectors: r.redactSelectors.value,
+  agentAccess: r.agentAccess.value,
+  about: r.about.value,
   proxy: r.proxy.value,
   proxySecret: r.proxySecret.value,
   proxyBypass: r.proxyBypass.value,

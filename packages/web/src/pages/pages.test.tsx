@@ -135,6 +135,7 @@ describe("GroupPage", () => {
             runsPerProfile: "one-per-site",
             takeoverTimeoutMin: 30,
             defaultPriority: 0,
+            agentAccess: "full",
           },
         } as never;
       }

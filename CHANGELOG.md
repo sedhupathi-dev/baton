@@ -17,6 +17,9 @@ First public version.
 ### AI agents
 - MCP over stdio and HTTP (off by default), the CLI and the HTTP API; limited agent tokens.
 - Page snapshots, element refs and batched page commands.
+- Per profile, group or globally: what agents may do (`agentAccess`: `full`, `fix` or `none`), and a description
+  (`about`) that tells them which profile to use. Once either is set, an earlier copy of Baton can't read that
+  profile, group or global setting: unset both before going back (for a profile in the trash: restore it first). Update the CLI on other machines together with the server.
 
 ### Secrets
 - Encrypted secrets tied to site origins, `sensitive()` inputs, masked logs and results, covered screenshots.

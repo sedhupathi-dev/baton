@@ -32,6 +32,10 @@ The claim ends after 30 minutes without a command (the run then waits for someon
 running, `--when step` (default), `--when item`, `--when end` (after the last item, on its last page) or `--when now`
 asks the script to hand over. A run held at the end has done its work: `baton resume` finishes it.
 
+Which profile to use, if nobody said: `baton profile list --json` gives each one's `about` (what it's for) and
+`agentAccess` (`fix`: you may only take over its runs that wait for help). If none clearly fits, ask the person; a
+profile may be signed in to a real account.
+
 No run, but you need a page (to look at a site, or check what an automation left behind)?
 `export BATON_CLAIM=$(baton takeover start <profile> --url <url> --as <your name>)` opens one as a manual run you
 control (it prints the run id too); `baton resume <run>` ends it.
@@ -96,6 +100,10 @@ An agent token can check server status, list profiles and automations, list/star
 claim/touch/release/resume/keep/park takeovers, start manual runs to `http(s)` URLs, read run logs and automation
 stats, and run safe page commands (`snapshot`, `click`, `fill`, `fillSecret`, `select`, `press`, `goto` to `http(s)`, and
 `upload` from `agentUploadDir`).
+
+How far it may go with each profile is the profile's `agentAccess`: everything above (`full`, the default), only
+taking over runs that wait for help (`fix`), or nothing (`none`). See
+[which profiles agents may use](settings.md#which-profiles-agents-may-use).
 
 An agent token cannot read or change settings, groups, profiles, browsers, hooks, secrets, tokens, trash, events,
 disk use, automations, run schedules, run files (except its own pictures, below), or the live view. It cannot pass `hooks` or

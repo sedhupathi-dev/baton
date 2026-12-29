@@ -68,7 +68,7 @@ const CORE_TOOLS: readonly Tool[] = [
   },
   {
     name: "profiles_list",
-    description: "List browser profiles and whether each is busy.",
+    description: "List browser profiles: what each is for, whether it is busy, and whether you may only fix its waiting runs.",
     inputSchema: {
       type: "object",
       properties: { group: { type: "string" } },
@@ -99,7 +99,7 @@ const TAKEOVER_TOOLS: readonly Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        profile: { type: "string" },
+        profile: { type: "string", description: "Chosen by its description in profiles_list; ask the person if none fits" },
         url: { type: "string" },
       },
       required: ["profile"],

@@ -52,6 +52,7 @@ const SETTINGS: Settings = {
     takeoverTimeoutMin: 30,
     defaultPriority: 0,
     redactSelectors: [],
+    agentAccess: "full",
   },
 };
 

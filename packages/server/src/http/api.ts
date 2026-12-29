@@ -38,6 +38,7 @@ import type { StatsService } from "../runs/stats.ts";
 import type { Masker } from "../secrets/mask.ts";
 import type { SecretsService } from "../secrets/service.ts";
 import { actorOf } from "./actor.ts";
+import { agentAccess } from "./agent-access.ts";
 import { cleanForAgent } from "./agent-clean.ts";
 import { bodyLimit, readJsonBody } from "./body.ts";
 import { authorize, isLink, type Rights, redactForAgent, restricted, tokenReach } from "./policy.ts";
@@ -134,6 +135,9 @@ const viaOf = (caller: Caller | null) =>
 
 const NOT_THIS_RUN = "a takeover link only reaches its own run";
 
+const agentsOf = ({ catalog, runs }: Pick<ApiDeps, "catalog" | "runs">) =>
+  agentAccess({ accessTo: catalog.agentAccess, run: runs.ownerOf });
+
 function handlers({
   auth,
   users,
@@ -156,6 +160,9 @@ function handlers({
   channels,
 }: ApiDeps): Handlers {
   const log = auditReading({ audit, licence });
+  const agents = agentsOf({ catalog, runs });
+  /** Profiles agents may know about. */
+  const seenByAgents = async (group?: string) => (await catalog.profiles(group)).filter((p) => p.agentAccess !== "none");
   return {
     health: async () => ({ ok: true, version: BATON_VERSION }),
     status: async () => ({
@@ -236,7 +243,7 @@ function handlers({
       return ok;
     },
 
-    "profiles.list": async ({ query }) => catalog.profiles(query.group),
+    "profiles.list": async ({ query }, { rights }) => (rights === "agent" ? seenByAgents(query.group) : catalog.profiles(query.group)),
     "profiles.create": async ({ body }) => catalog.createProfile(body.name, body.group, body.settings),
     "profiles.get": async ({ params }) => catalog.profile(params.name),
     "profiles.patch": async ({ params, body }) => catalog.patchProfile(params.name, body),
@@ -268,21 +275,22 @@ function handlers({
 
     "runs.start": async ({ body }) => runs.start(body),
     "runs.manual": async ({ body }) => runs.manual(body),
-    "runs.list": async ({ query }) => runs.list(query),
+    "runs.list": async ({ query }, { rights }) =>
+      runs.list(rights === "agent" ? { ...query, profileIds: await catalog.idsForAgents() } : query),
     "runs.get": async ({ params }) => runs.get(params.id),
     "runs.patch": async ({ params, body }) => runs.patch(params.id, body),
     "runs.stop": async ({ params }) => runs.stop(params.id),
     "runs.log": async ({ params, query }) => runs.log(params.id, query.after),
     // Signed-in users are named; a token without a user names itself (`--as`), or is the web UI's signed-in device.
-    "runs.claim": async ({ params, body }, { caller }) =>
+    "runs.claim": async ({ params, body }, { caller, rights }) =>
       caller?.kind === "link"
         ? runs.claim(params.id, caller.link.name, viaOf(caller), body.when, caller.link.claimUser, {
             linkId: caller.link.linkId,
             check: async () => {
               if (!(await links.session(caller.secret))) throw new ApiError("unauthorized", "the takeover link's session has ended");
+              // Without a sign-in never a running script; with one only when the request says when.
+              return { waitingOnly: !caller.link.user || body.when === undefined };
             },
-            // Without a sign-in never a running script; with one only when the request says when.
-            waitingOnly: !caller.link.user || body.when === undefined,
           })
         : runs.claim(
             params.id,
@@ -290,10 +298,19 @@ function handlers({
             viaOf(caller),
             body.when,
             caller?.token?.user?.id,
+            // Again inside the run's lock: a run that waited may have gone on, and must not be taken from its script.
+            rights === "agent"
+              ? { check: async () => ({ waitingOnly: (await agents.check("runs.claim", { run: params.id })) !== "full" }) }
+              : undefined,
           ),
     "runs.touch": async ({ params, body }) => runs.touch(params.id, body.claim),
     "runs.release": async ({ params, body }) => runs.release(params.id, body.claim),
-    "runs.resume": async ({ params, body }) => runs.resume(params.id, body),
+    "runs.resume": async ({ params, body }, { rights }) =>
+      runs.resume(
+        params.id,
+        body,
+        rights === "agent" ? async () => ({ stuckOnly: (await agents.check("runs.resume", { run: params.id })) !== "full" }) : undefined,
+      ),
     "runs.keep": async ({ params, body }) => runs.keep(params.id, body.claim),
     "runs.park": async ({ params, body }) => runs.park(params.id, body),
     "runs.page": async ({ params, body }, { rights }) => runs.page(params.id, body.claim, body.command, { agent: restricted(rights) }),
@@ -411,6 +428,13 @@ function parseOrInvalid<S extends z.ZodType>(schema: S, value: unknown, what: st
   return r.data;
 }
 
+/** The run or the profile a call names. */
+function profileReached(params: Record<string, unknown>, body: unknown): { run?: string; profile?: string } {
+  const { profile } = (body ?? {}) as { profile?: unknown };
+  if (typeof params.id === "string") return { run: params.id };
+  return typeof profile === "string" ? { profile } : {};
+}
+
 /**
  * The HTTP API: every route of the shared contract, validated on the way in and out. `extra` adds routes that
  * aren't plain request/response (the live view's WebSocket) before the API's not-found answer.
@@ -418,6 +442,7 @@ function parseOrInvalid<S extends z.ZodType>(schema: S, value: unknown, what: st
 export function createApi(deps: ApiDeps, extra?: (app: Hono) => void): Hono {
   const app = new Hono();
   const all = handlers(deps);
+  const agents = agentsOf(deps);
 
   /** What an agent token or an operator is about to get, cleaned. Throws, naming the key problem, when the values can't be read. */
   async function forAgent<T>(answer: T): Promise<T> {
@@ -472,7 +497,9 @@ export function createApi(deps: ApiDeps, extra?: (app: Hono) => void): Hono {
         if (def.body) input.body = parseOrInvalid(def.body, await readJsonBody(c, bodyLimit(name, caller !== null)), "body");
         const decision = authorize(rights, name, input as never);
         if (!decision.allowed) throw new ApiError("forbidden", decision.reason);
-        await ownRun(caller, name, (input.params ?? {}) as Record<string, unknown>, input.body);
+        const params = (input.params ?? {}) as Record<string, unknown>;
+        await ownRun(caller, name, params, input.body);
+        if (rights === "agent") await agents.check(name, profileReached(params, input.body));
         return handler(input, {
           caller,
           rights,
@@ -516,6 +543,7 @@ export function createApi(deps: ApiDeps, extra?: (app: Hono) => void): Hono {
       if (c.req.param("id") !== caller.link.runId) throw new ApiError("forbidden", NOT_THIS_RUN);
       if (!caller.link.user) await deps.runs.checkLinkClaim(caller.link.runId, claim, caller.link.linkId);
     }
+    if (rightsOf(caller) === "agent") await agents.check("runs.file", { run: c.req.param("id") });
     if (restricted(rightsOf(caller))) await deps.runs.checkHeld(c.req.param("id"), claim);
     const path = await deps.runs.filePath(c.req.param("id"), c.req.param("name"));
     if (!path) throw new ApiError("not_found", `run ${c.req.param("id")} has no file ${c.req.param("name")}`);

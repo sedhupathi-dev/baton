@@ -140,6 +140,8 @@ export type RunFilter = {
   status?: RunStatus | undefined;
   automation?: string | undefined;
   profile?: string | undefined;
+  /** Only runs of these profiles. */
+  profileIds?: readonly string[] | undefined;
   /** true: only runs under way; false: only the others. */
   active?: boolean | undefined;
   /** Queued at or after this time. */
@@ -150,11 +152,12 @@ export type RunFilter = {
 };
 
 export function runsRepo(db: Kysely<DB>) {
-  const filtered = ({ status, automation, profile, active, since }: Omit<RunFilter, "before" | "limit">) => {
+  const filtered = ({ status, automation, profile, profileIds, active, since }: Omit<RunFilter, "before" | "limit">) => {
     let q = db.selectFrom("runs");
     if (status) q = q.where("status", "=", status);
     if (automation) q = q.where("automation", "=", automation);
     if (profile) q = q.where("profile", "=", profile);
+    if (profileIds) q = q.where("profile_id", "in", profileIds);
     if (active !== undefined) q = q.where("status", active ? "in" : "not in", ACTIVE_RUN_STATUSES);
     if (since) q = q.where("created_at", ">=", since);
     return q;
