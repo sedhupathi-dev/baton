@@ -11,7 +11,7 @@ type SettingKind =
   | { type: "nullableNumber"; unit?: string; emptyLabel: string }
   | { type: "nullableText"; placeholder: string }
   | { type: "lines"; placeholder: string }
-  | { type: "text"; unit?: string; placeholder?: string };
+  | { type: "text"; unit?: string; placeholder?: string; wide?: boolean };
 
 const DISPLAY_MODE_LABELS: Record<ConcreteDisplayMode, string> = {
   xvfb: "Virtual screen",
@@ -138,6 +138,25 @@ export const SETTING_META: Record<string, SettingMeta> = {
     help: "CSS selectors, one per line, of what screenshots must not show. Added to those of the levels above.",
     group: "runs",
     kind: { type: "lines", placeholder: ".account-number" },
+  },
+  about: {
+    label: "What it's for",
+    help: "Tells AI agents when to use this profile, and when not to.",
+    group: "runs",
+    kind: { type: "text", placeholder: "General browsing, not signed in anywhere", wide: true },
+  },
+  agentAccess: {
+    label: "AI agents may",
+    help: "What agent tokens can do with this profile and its runs.",
+    group: "runs",
+    kind: {
+      type: "enum",
+      options: [
+        { value: "full", label: "Use it freely" },
+        { value: "fix", label: "Only fix waiting runs" },
+        { value: "none", label: "Not see it" },
+      ],
+    },
   },
   claimIdleMin: {
     label: "Claim idle timeout",
@@ -629,7 +648,7 @@ function SettingItem<S extends z.ZodObject>({
                 <input
                   aria-label={meta.label}
                   className={
-                    meta.kind.type === "nullableText"
+                    meta.kind.type === "nullableText" || (meta.kind.type === "text" && meta.kind.wide)
                       ? "wide-input"
                       : meta.kind.type === "number" || meta.kind.type === "nullableNumber"
                         ? "num-input"

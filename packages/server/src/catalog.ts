@@ -1,6 +1,7 @@
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  type AgentAccess,
   ApiError,
   type Event,
   effectiveGlobal,
@@ -124,13 +125,28 @@ export function catalogService({ repos, browsers, events, clock, paths, newId, s
     return p;
   }
 
-  async function toProfile(p: ProfileRecord): Promise<Profile> {
-    const browser = (await browsers.list()).find((b) => b.profile === p.name) ?? null;
-    return { name: p.name, group: p.groupName, createdAt: p.createdAt, settings: p.settings, browser };
+  /** Profiles with their settings as they apply. */
+  async function toDetails(profiles: readonly ProfileRecord[]): Promise<ProfileDetail[]> {
+    const [open, global, groups] = await Promise.all([browsers.list(), repos.settings.getGlobal(), repos.groups.list()]);
+    const settingsOf = new Map(groups.map((g) => [g.id, g.settings]));
+    return profiles.map((p) => {
+      const effective = resolveScoped(global, settingsOf.get(p.groupId) ?? {}, p.settings);
+      return {
+        name: p.name,
+        group: p.groupName,
+        createdAt: p.createdAt,
+        settings: p.settings,
+        browser: open.find((b) => b.profile === p.name) ?? null,
+        about: effective.about.value,
+        agentAccess: effective.agentAccess.value,
+        effective,
+      };
+    });
   }
   async function toDetail(p: ProfileRecord): Promise<ProfileDetail> {
-    const group = await repos.groups.byId(p.groupId);
-    return { ...(await toProfile(p)), effective: resolveScoped(await repos.settings.getGlobal(), group?.settings ?? {}, p.settings) };
+    const [detail] = await toDetails([p]);
+    if (!detail) throw new ApiError("not_found", `no profile named ${p.name}`);
+    return detail;
   }
 
   const toTrashItem = (t: TrashRecord): TrashItem => ({
@@ -211,7 +227,18 @@ export function catalogService({ repos, browsers, events, clock, paths, newId, s
 
     async profiles(groupName?: string): Promise<Profile[]> {
       const groupId = groupName ? (await requireGroup(groupName)).id : undefined;
-      return Promise.all((await repos.profiles.list(groupId)).map(toProfile));
+      return (await toDetails(await repos.profiles.list(groupId))).map(({ effective: _effective, ...profile }) => profile);
+    },
+    /** The ids of the profiles agent tokens may know about. */
+    async idsForAgents(): Promise<string[]> {
+      const all = await repos.profiles.list();
+      const details = await toDetails(all);
+      return all.filter((_, i) => details[i]?.agentAccess !== "none").map((p) => p.id);
+    },
+    /** What agent tokens may do with this profile; null when there's none like that (any more). */
+    async agentAccess(profile: { id: string } | { name: string }): Promise<AgentAccess | null> {
+      const p = "id" in profile ? await repos.profiles.byId(profile.id) : await repos.profiles.byName(profile.name);
+      return p ? (await toDetail(p)).effective.agentAccess.value : null;
     },
     async profile(name: string): Promise<ProfileDetail> {
       return toDetail(await requireProfile(name));

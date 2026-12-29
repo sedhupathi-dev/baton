@@ -1295,29 +1295,31 @@ export function runsService(deps: RunsDeps) {
     return masked;
   }
 
-  /** A claim by a takeover link's session. Both are looked at inside the run's lock, with the claim itself. */
-  type LinkClaim = {
-    linkId: string;
-    /** Throws once the session has ended: a claim sent as the link is revoked must not outlive it. */
-    check: () => Promise<void>;
-    /** Only take a run that waits, never ask a running script for control. */
-    waitingOnly: boolean;
+  /** What limits a claim by a takeover link's session or an agent: looked at inside the run's lock, with the claim itself. */
+  type ClaimLimits = {
+    /** The takeover link whose session claims. */
+    linkId?: string;
+    /**
+     * Throws once the caller may not claim any more: a claim sent as a link is revoked must not outlive it.
+     * `waitingOnly`: only take a run that waits, never ask a running script for control.
+     */
+    check: () => Promise<{ waitingOnly: boolean }>;
   };
-  const claim = (id: string, name: string, via: Via, when: TakeWhen = "step", userId?: string, link?: LinkClaim) =>
-    exclusive(id, () => claimNow(id, name, via, when, userId, link));
+  const claim = (id: string, name: string, via: Via, when: TakeWhen = "step", userId?: string, limits?: ClaimLimits) =>
+    exclusive(id, () => claimNow(id, name, via, when, userId, limits));
   async function claimNow(
     id: string,
     name: string,
     via: Via,
     when: TakeWhen,
     userId: string | undefined,
-    link: LinkClaim | undefined,
+    limits: ClaimLimits | undefined,
   ): Promise<{ claimId: string; run: RunDetail }> {
-    await link?.check();
+    const allowed = await limits?.check();
     const run = await requireRun(id);
-    if (link?.waitingOnly && run.status !== "needs_takeover")
+    if (allowed?.waitingOnly && run.status !== "needs_takeover")
       throw new ApiError("conflict", `run ${id} isn't waiting for a takeover (it's ${run.status})`);
-    const linkId = link?.linkId;
+    const linkId = limits?.linkId;
     const now = clock.now();
     const claimIdleMin = effectiveGlobal(await repos.settings.getGlobal()).claimIdleMin;
     const user = { ...(userId === undefined ? {} : { userId }), ...(linkId === undefined ? {} : { linkId }) };
@@ -1428,8 +1430,18 @@ export function runsService(deps: RunsDeps) {
   async function resume(
     id: string,
     at: { claim?: string | undefined; from?: string | undefined; item?: number | undefined },
+    /** Looked at inside the run's lock. `stuckOnly`: a run that waits or is parked, not one on a break. */
+    check?: () => Promise<{ stuckOnly: boolean }>,
   ): Promise<RunDetail> {
-    await exclusive(id, () => resumeNow(id, at));
+    await exclusive(id, async () => {
+      const allowed = await check?.();
+      if (allowed?.stuckOnly && (await requireRun(id)).status === "resting")
+        throw new ApiError(
+          "forbidden",
+          `run ${id} is on a break and goes on by itself; ending it early is not allowed for agent tokens here`,
+        );
+      await resumeNow(id, at);
+    });
     const run = await requireRun(id);
     if (run.status !== "queued") return detail(run);
     await scheduling; // it went back in the queue, and may start right away
@@ -1688,6 +1700,11 @@ export function runsService(deps: RunsDeps) {
     patch,
     tabOwner,
     get: async (id: string) => detail(await requireRun(id)),
+    /** Whose run it is. The profile's id: a name can be given to a new profile once the old one is deleted. */
+    ownerOf: async (id: string) => {
+      const { profileId, profile, automation } = await requireRun(id);
+      return { profileId, profile, automation };
+    },
     /** One page of runs, newest first: one run more than the page is read to know whether another page follows. */
     list: async ({
       before,

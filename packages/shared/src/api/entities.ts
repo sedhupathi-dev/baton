@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Name } from "../names.ts";
-import { ConcreteDisplayMode, GlobalOverrides, GlobalSettings, ScopedOverrides } from "../settings.ts";
+import { AgentAccess, ConcreteDisplayMode, GlobalOverrides, GlobalSettings, ScopedOverrides } from "../settings.ts";
 
 const Iso = z.iso.datetime();
 
@@ -48,6 +48,9 @@ export const Profile = z.strictObject({
   createdAt: Iso,
   settings: ScopedOverrides,
   browser: Browser.nullable(),
+  /** What it's for and what agent tokens may do with it, as they apply (its own, its group's or global). Missing from an older server. */
+  about: z.string().nullable().optional(),
+  agentAccess: AgentAccess.optional(),
 });
 export type Profile = z.infer<typeof Profile>;
 
@@ -63,6 +66,8 @@ export const ResolvedScoped = z.strictObject({
   takeoverTimeoutMin: resolvedOf(z.int().nullable()),
   defaultPriority: resolvedOf(z.int()),
   redactSelectors: resolvedOf(z.array(z.string())),
+  agentAccess: resolvedOf(AgentAccess),
+  about: resolvedOf(z.string().nullable()),
 });
 
 export const ProfileDetail = z.strictObject({ ...Profile.shape, effective: ResolvedScoped });

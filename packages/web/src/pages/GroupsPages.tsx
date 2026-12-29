@@ -104,8 +104,8 @@ export function GroupPage({ name }: { name: string }) {
             schema={ScopedOverrides}
             rows={SCOPED_KEYS.map((key) => {
               const own = g.settings[key];
-              // There's no global proxy.
-              const groupOnly = key === "proxy" || key === "proxySecret" || key === "proxyBypass";
+              // These have no global value.
+              const groupOnly = key === "proxy" || key === "proxySecret" || key === "proxyBypass" || key === "about";
               return {
                 key,
                 value: own !== undefined ? own : groupOnly ? undefined : eff?.[key],

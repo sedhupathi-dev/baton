@@ -115,8 +115,8 @@ conflict error.
 | `runs_list` | List runs (unfinished by default, at most 20) |
 | `runs_show` | Show one run's status, step, reason, URL, and result (with an agent token, `input`, `state`, and saved `error` details are omitted) |
 | `runs_wait` | Wait up to 50 s for a run to finish or stop for takeover (call again to keep waiting) |
-| `profiles_list` | List profiles and whether each is idle or busy |
-| `takeover_claim` | Take control of a run (waits up to 50 s if still running; lists fillable secret names if any exist) |
+| `profiles_list` | List profiles: what each is for (`about`), whether it's busy, and whether the agent may only fix its waiting runs ([settings](settings.md#which-profiles-agents-may-use)) |
+| `takeover_claim` | Take control of a run (waits up to 50 s if still running, or is refused then where agents may only fix waiting runs; lists fillable secret names if any exist) |
 | `takeover_start` | Open a tab in a profile's browser as a manual run you control |
 | `takeover_resume` | Hand a held or parked run back to its script (or end a manual run) |
 | `takeover_release` | Release control without resuming so someone else can take it |
